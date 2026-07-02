@@ -1,0 +1,154 @@
+---
+import { Icon } from 'astro-icon/components';
+import { languages, defaultLang } from '../i18n/ui';
+import { getLangFromUrl, useTranslations, useTranslatedPath } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const translatePath = useTranslatedPath(lang);
+
+const navLinks = [
+	{ href: '#rooms', label: t('nav.rooms') },
+	{ href: '#experience', label: t('nav.experience') },
+	{ href: '#dining', label: t('nav.dining') },
+	{ href: '#rooms', label: t('nav.gallery') },
+	{ href: '#contact', label: t('nav.contact') },
+];
+---
+
+<nav class="fixed top-0 inset-x-0 z-50 transition-all duration-300 nav-top" id="navbar">
+	<div class="py-stack-md px-6 lg:px-container-padding flex justify-between items-center max-w-[1440px] mx-auto">
+		<div class="flex items-center gap-2 shrink-0">
+			<svg class="w-8 h-8 fill-current shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+				<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"></path>
+			</svg>
+			<a class="font-headline-md text-[20px] tracking-tight flex flex-col leading-none whitespace-nowrap" href="#">
+				<span>Nusa Tenang</span>
+				<span class="font-label-caps text-[10px] tracking-[0.2em] mt-1 opacity-80">RESORT &amp; SPA</span>
+			</a>
+		</div>
+
+		<div class="hidden md:flex gap-4 lg:gap-gutter items-center">
+			{navLinks.map((link) => (
+				<a class="font-label-caps text-label-caps hover:text-primary transition-colors whitespace-nowrap" href={link.href}>
+					{link.label}
+				</a>
+			))}
+		</div>
+
+		<div class="flex items-center gap-gutter shrink-0">
+			<div class="hidden lg:flex items-center gap-1 font-label-caps text-label-caps">
+				<Icon name="material-symbols:language" class="w-4 h-4" />
+				{Object.keys(languages).map((locale, i) => (
+					<>
+						{i > 0 && <span class="opacity-50">|</span>}
+						<a
+							href={translatePath('/', locale as keyof typeof languages)}
+							class:list={[
+								'transition-colors hover:text-primary px-0.5',
+								locale === lang ? 'text-primary font-bold' : 'opacity-80',
+							]}
+							aria-current={locale === lang ? 'true' : undefined}
+						>
+							{locale.toUpperCase()}
+						</a>
+					</>
+				))}
+			</div>
+
+			<a
+				class="hidden sm:inline-block bg-primary-container text-on-primary-container px-6 py-3 rounded hover:bg-primary transition-colors font-label-caps text-label-caps"
+				href="#rooms"
+			>
+				{t('nav.reserve')}
+			</a>
+
+			<button
+				id="menu-toggle"
+				class="md:hidden flex items-center justify-center w-10 h-10 text-current"
+				aria-label={t('nav.language')}
+				aria-expanded="false"
+				aria-controls="mobile-menu"
+			>
+				<Icon name="material-symbols:menu" class="w-6 h-6" id="menu-icon-open" />
+				<Icon name="material-symbols:close" class="w-6 h-6 hidden" id="menu-icon-close" />
+			</button>
+		</div>
+	</div>
+
+	<div
+		id="mobile-menu"
+		class="hidden md:hidden absolute top-full left-0 w-full bg-surface text-on-surface border-t border-outline-variant/30 shadow-lg flex flex-col p-stack-lg gap-stack-md"
+	>
+		{navLinks.map((link) => (
+			<a class="font-label-caps text-label-caps py-2" href={link.href}>
+				{link.label}
+			</a>
+		))}
+		<div class="flex items-center gap-2 font-label-caps text-label-caps pt-2 border-t border-outline-variant/30">
+			<Icon name="material-symbols:language" class="w-4 h-4" />
+			{Object.keys(languages).map((locale, i) => (
+				<>
+					{i > 0 && <span class="opacity-50">|</span>}
+					<a
+						href={translatePath('/', locale as keyof typeof languages)}
+						class:list={[locale === lang ? 'text-primary font-bold' : 'opacity-80']}
+					>
+						{locale.toUpperCase()}
+					</a>
+				</>
+			))}
+		</div>
+	</div>
+</nav>
+
+<script>
+	const nav = document.getElementById('navbar');
+	const menuToggle = document.getElementById('menu-toggle');
+	const mobileMenu = document.getElementById('mobile-menu');
+	const iconOpen = document.getElementById('menu-icon-open');
+	const iconClose = document.getElementById('menu-icon-close');
+
+	const setScrolled = () => {
+		if (!nav) return;
+		const scrolled = window.scrollY > 50 || !mobileMenu?.classList.contains('hidden');
+		nav.classList.toggle('nav-scrolled', scrolled);
+		nav.classList.toggle('nav-top', !scrolled);
+	};
+
+	window.addEventListener('scroll', setScrolled, { passive: true });
+	setScrolled();
+
+	menuToggle?.addEventListener('click', () => {
+		const isOpen = mobileMenu?.classList.toggle('hidden') === false;
+		menuToggle.setAttribute('aria-expanded', String(isOpen));
+		iconOpen?.classList.toggle('hidden', isOpen);
+		iconClose?.classList.toggle('hidden', !isOpen);
+		setScrolled();
+	});
+
+	mobileMenu?.querySelectorAll('a').forEach((a) =>
+		a.addEventListener('click', () => {
+			mobileMenu.classList.add('hidden');
+			iconOpen?.classList.remove('hidden');
+			iconClose?.classList.add('hidden');
+			menuToggle?.setAttribute('aria-expanded', 'false');
+			setScrolled();
+		})
+	);
+</script>
+
+<style>
+	.nav-scrolled {
+		background-color: color-mix(in oklab, var(--color-surface) 95%, transparent);
+		backdrop-filter: blur(12px);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+		border-bottom: 1px solid color-mix(in oklab, var(--color-outline-variant) 30%, transparent);
+		color: var(--color-on-surface);
+	}
+	.nav-top {
+		background-color: transparent;
+		color: var(--color-surface-bright);
+		border-bottom: 1px solid transparent;
+	}
+</style>
