@@ -50,11 +50,9 @@ const i18nLabels = {
 	submitting: t('booking.submitting'),
 	change: t('booking.summary.change'),
 	short: t('booking.summary.short'),
-	webhookSaved: t('booking.webhook.saved'),
 	successTitle: t('booking.result.success.title'),
 	errorTitle: t('booking.result.error.title'),
-	pendingTitle: t('booking.result.pending.title'),
-	pendingBody: t('booking.result.pending.body'),
+	systemErrorTitle: t('booking.result.system.title'),
 	receiptPackage: t('booking.receipt.package'),
 	receiptTime: t('booking.receipt.time'),
 	receiptEmail: t('booking.receipt.email'),
@@ -81,37 +79,6 @@ const i18nLabels = {
 				{t('booking.subtitle')}
 			</p>
 		</div>
-
-		<details class="max-w-3xl mx-auto mb-10 bg-surface-container-low border border-outline-variant/30 rounded-xl px-5 py-4 reveal">
-			<summary class="cursor-pointer font-label-caps text-[11px] text-on-surface-variant uppercase tracking-widest flex items-center justify-between gap-2 select-none">
-				<span class="flex items-center gap-2">
-					<Icon name="material-symbols:webhook" class="w-4 h-4 text-primary" />
-					{t('booking.webhook.toggle')}
-				</span>
-				<span id="webhook-status-dot" class="text-[11px] normal-case tracking-normal text-tertiary"></span>
-			</summary>
-			<div class="mt-4 pt-4 border-t border-outline-variant/20 space-y-2">
-				<label for="n8n-webhook-url" class="block text-sm font-semibold text-on-surface">
-					{t('booking.webhook.label')}
-				</label>
-				<div class="flex flex-col sm:flex-row gap-2">
-					<input
-						id="n8n-webhook-url"
-						type="url"
-						placeholder={t('booking.webhook.placeholder')}
-						class="flex-1 bg-surface-container-lowest border border-outline-variant/50 rounded-lg px-4 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
-					/>
-					<button
-						type="button"
-						id="save-webhook-btn"
-						class="bg-primary text-on-primary px-5 py-2.5 rounded-lg font-label-caps text-[11px] uppercase tracking-wider hover:bg-primary-container transition-colors shrink-0 cursor-pointer"
-					>
-						{t('booking.webhook.save')}
-					</button>
-				</div>
-				<p class="text-xs text-on-surface-variant">{t('booking.webhook.hint')}</p>
-			</div>
-		</details>
 
 		<form
 			id="booking-form"
@@ -291,16 +258,9 @@ const i18nLabels = {
 </section>
 
 <script>
-	const WEBHOOK_STORAGE_KEY = 'nusa_tenang_n8n_webhook_url';
-	// Optional: paste your production n8n Webhook URL here so every visitor uses it directly.
-	const DEFAULT_WEBHOOK_URL = '';
-
 	const form = document.getElementById('booking-form') as HTMLFormElement | null;
 	if (form) {
 		const labels = JSON.parse(form.dataset.labels || '{}') as Record<string, string>;
-		const webhookInput = document.getElementById('n8n-webhook-url') as HTMLInputElement;
-		const saveWebhookBtn = document.getElementById('save-webhook-btn') as HTMLButtonElement;
-		const webhookStatusDot = document.getElementById('webhook-status-dot') as HTMLElement;
 		const paymentInput = document.getElementById('payment-amount') as HTMLInputElement;
 		const summaryPackage = document.getElementById('summary-package') as HTMLElement;
 		const summaryPrice = document.getElementById('summary-price') as HTMLElement;
@@ -331,24 +291,6 @@ const i18nLabels = {
 				price: Number(checked?.dataset.price || 0),
 			};
 		};
-
-		const updateWebhookBadge = (url: string) => {
-			webhookStatusDot.textContent = url ? '● Connected' : '○ Not set';
-			webhookStatusDot.className = url
-				? 'text-[11px] normal-case tracking-normal text-primary font-semibold'
-				: 'text-[11px] normal-case tracking-normal text-tertiary';
-		};
-
-		const savedUrl = localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_WEBHOOK_URL;
-		webhookInput.value = savedUrl;
-		updateWebhookBadge(savedUrl);
-
-		saveWebhookBtn.addEventListener('click', () => {
-			const url = webhookInput.value.trim();
-			localStorage.setItem(WEBHOOK_STORAGE_KEY, url);
-			updateWebhookBadge(url);
-			webhookStatusDot.textContent = url ? labels.webhookSaved : '○ Not set';
-		});
 
 		const updateSummary = () => {
 			const pkg = getSelectedPackage();
@@ -457,24 +399,12 @@ const i18nLabels = {
 				waktu,
 			};
 
-			const webhookUrl = (webhookInput.value.trim() || localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_WEBHOOK_URL).trim();
-
-			if (!webhookUrl) {
-				resultBox.className = 'rounded-2xl border border-secondary/40 bg-secondary-container/25 text-on-surface p-6 space-y-3';
-				resultBox.innerHTML = `
-					<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.pendingTitle)}</h4>
-					<p class="text-sm text-on-surface-variant">${escapeHtml(labels.pendingBody)}</p>
-					<pre class="text-xs bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 overflow-x-auto">${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
-				`;
-				return;
-			}
-
 			submitBtn.disabled = true;
 			submitText.textContent = labels.submitting;
 			resultBox.classList.add('hidden');
 
 			try {
-				const res = await fetch(webhookUrl, {
+				const res = await fetch('/api/reservasi', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify(payload),
@@ -488,16 +418,27 @@ const i18nLabels = {
 					responseData = { pesan: rawText };
 				}
 
+				if (!res.ok) {
+					const errMsg = String(responseData.pesan || responseData.message || responseData.error || `HTTP ${res.status}`);
+					resultBox.className = 'rounded-2xl border border-secondary/40 bg-secondary-container/25 text-on-surface p-6 space-y-2';
+					resultBox.innerHTML = `
+						<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.systemErrorTitle)}</h4>
+						<p class="text-sm text-on-surface-variant">${escapeHtml(errMsg)}</p>
+					`;
+					return;
+				}
+
 				const isInsufficient =
 					responseData.cukup === false ||
 					responseData.status === 'insufficient' ||
-					String(responseData.status_pembayaran || '').toLowerCase().includes('kurang') ||
-					String(responseData.pesan || '').toLowerCase().includes('tidak mencukupi') ||
-					!res.ok;
+					String(responseData.status_pembayaran || '').toLowerCase().includes('kurang');
 
 				if (isInsufficient) {
-					const message =
-						String(responseData.pesan || responseData.message || `Uang tidak mencukupi. Harga ${pkg.name} ${formatIDR(pkg.price)}, uang masuk ${formatIDR(uang_masuk)}.`);
+					const message = String(
+						responseData.pesan ||
+							responseData.message ||
+							`Uang tidak mencukupi. Harga ${pkg.name} ${formatIDR(pkg.price)}, uang masuk ${formatIDR(uang_masuk)}.`
+					);
 					resultBox.className = 'rounded-2xl border border-error/40 bg-error-container/60 text-on-error-container p-6 space-y-3';
 					resultBox.innerHTML = `
 						<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.errorTitle)}</h4>
@@ -518,10 +459,10 @@ const i18nLabels = {
 					`;
 				}
 			} catch (err) {
-				resultBox.className = 'rounded-2xl border border-error/40 bg-error-container/60 text-on-error-container p-6 space-y-2';
+				resultBox.className = 'rounded-2xl border border-secondary/40 bg-secondary-container/25 text-on-surface p-6 space-y-2';
 				resultBox.innerHTML = `
-					<h4 class="font-headline-md text-[20px]">Webhook Error</h4>
-					<p class="text-sm">${escapeHtml(err instanceof Error ? err.message : 'Gagal menghubungi Webhook n8n.')}</p>
+					<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.systemErrorTitle)}</h4>
+					<p class="text-sm text-on-surface-variant">${escapeHtml(err instanceof Error ? err.message : 'Gagal menghubungi server.')}</p>
 				`;
 			} finally {
 				submitBtn.disabled = false;
