@@ -11,12 +11,14 @@ const t = useTranslations(lang);
 
 const smallRooms = [
 	{
+		id: 'rice-terrace-suite',
 		image: riceTerraceSuite,
 		alt: 'Resort suite with large windows framing terraced rice paddies and sheer white curtains',
 		title: t('rooms.terrace.title'),
 		desc: t('rooms.terrace.desc'),
 	},
 	{
+		id: 'pool-pavilion',
 		image: poolPavilion,
 		alt: 'Luxury hotel room with direct access to a shared lagoon pool, sunlight reflecting on the water',
 		title: t('rooms.pavilion.title'),
@@ -36,7 +38,11 @@ const smallRooms = [
 	</div>
 
 	<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
-		<div class="reveal col-span-1 lg:col-span-7 group cursor-pointer bg-surface rounded-xl overflow-hidden shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-outline-variant/20 flex flex-col h-full">
+		<a
+			href="#reserve"
+			data-select-package="garden-villa"
+			class="reveal col-span-1 lg:col-span-7 group cursor-pointer bg-surface rounded-xl overflow-hidden shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-outline-variant/20 flex flex-col h-full"
+		>
 			<div class="relative h-72 md:h-[60vh] overflow-hidden">
 				<Image
 					src={gardenVilla}
@@ -70,11 +76,13 @@ const smallRooms = [
 					</span>
 				</div>
 			</div>
-		</div>
+		</a>
 
 		<div class="col-span-1 lg:col-span-5 flex flex-col gap-gutter h-full">
 			{smallRooms.map((room, i) => (
-				<div
+				<a
+					href="#reserve"
+					data-select-package={room.id}
 					class="reveal group cursor-pointer bg-surface rounded-xl overflow-hidden shadow-[0_2px_20px_rgba(0,0,0,0.04)] border border-outline-variant/20 flex flex-col flex-1"
 					style={`--reveal-delay:${(i + 1) * 120}ms`}
 				>
@@ -98,7 +106,7 @@ const smallRooms = [
 							</span>
 						</div>
 					</div>
-				</div>
+				</a>
 			))}
 		</div>
 	</div>

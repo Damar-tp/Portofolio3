@@ -1,0 +1,534 @@
+---
+import { Icon } from 'astro-icon/components';
+import { getLangFromUrl, useTranslations } from '../i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+
+const packages = [
+	{
+		id: 'garden-villa',
+		name: t('rooms.villa.title'),
+		price: 2500000,
+		unit: t('booking.per.night'),
+		icon: 'material-symbols:villa-outline',
+	},
+	{
+		id: 'rice-terrace-suite',
+		name: t('rooms.terrace.title'),
+		price: 1800000,
+		unit: t('booking.per.night'),
+		icon: 'material-symbols:landscape-outline',
+	},
+	{
+		id: 'pool-pavilion',
+		name: t('rooms.pavilion.title'),
+		price: 2200000,
+		unit: t('booking.per.night'),
+		icon: 'material-symbols:pool',
+	},
+	{
+		id: 'spa-retreat',
+		name: t('experience.wellness.title'),
+		price: 750000,
+		unit: t('booking.per.package'),
+		icon: 'material-symbols:spa-outline',
+	},
+	{
+		id: 'dining-experience',
+		name: t('experience.dining.title'),
+		price: 500000,
+		unit: t('booking.per.package'),
+		icon: 'material-symbols:restaurant',
+	},
+];
+
+const formatIDR = (amount: number) => `Rp${amount.toLocaleString('id-ID')}`;
+
+const i18nLabels = {
+	submit: t('booking.submit'),
+	submitting: t('booking.submitting'),
+	change: t('booking.summary.change'),
+	short: t('booking.summary.short'),
+	webhookSaved: t('booking.webhook.saved'),
+	successTitle: t('booking.result.success.title'),
+	errorTitle: t('booking.result.error.title'),
+	pendingTitle: t('booking.result.pending.title'),
+	pendingBody: t('booking.result.pending.body'),
+	receiptPackage: t('booking.receipt.package'),
+	receiptTime: t('booking.receipt.time'),
+	receiptEmail: t('booking.receipt.email'),
+	receiptPhone: t('booking.receipt.phone'),
+	receiptPaid: t('booking.receipt.paid'),
+	receiptChange: t('booking.receipt.change'),
+	receiptStatus: t('booking.receipt.status'),
+};
+---
+
+<section
+	class="py-section-gap px-6 md:px-container-padding bg-surface border-t border-outline-variant/20"
+	id="reserve"
+>
+	<div class="max-w-[1160px] mx-auto">
+		<div class="text-center max-w-2xl mx-auto mb-12 reveal">
+			<span class="font-label-caps text-label-caps text-tertiary-container uppercase tracking-widest mb-stack-sm block">
+				{t('booking.eyebrow')}
+			</span>
+			<h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface italic mb-4">
+				{t('booking.title')}
+			</h2>
+			<p class="font-body-md text-body-md text-on-surface-variant">
+				{t('booking.subtitle')}
+			</p>
+		</div>
+
+		<details class="max-w-3xl mx-auto mb-10 bg-surface-container-low border border-outline-variant/30 rounded-xl px-5 py-4 reveal">
+			<summary class="cursor-pointer font-label-caps text-[11px] text-on-surface-variant uppercase tracking-widest flex items-center justify-between gap-2 select-none">
+				<span class="flex items-center gap-2">
+					<Icon name="material-symbols:webhook" class="w-4 h-4 text-primary" />
+					{t('booking.webhook.toggle')}
+				</span>
+				<span id="webhook-status-dot" class="text-[11px] normal-case tracking-normal text-tertiary"></span>
+			</summary>
+			<div class="mt-4 pt-4 border-t border-outline-variant/20 space-y-2">
+				<label for="n8n-webhook-url" class="block text-sm font-semibold text-on-surface">
+					{t('booking.webhook.label')}
+				</label>
+				<div class="flex flex-col sm:flex-row gap-2">
+					<input
+						id="n8n-webhook-url"
+						type="url"
+						placeholder={t('booking.webhook.placeholder')}
+						class="flex-1 bg-surface-container-lowest border border-outline-variant/50 rounded-lg px-4 py-2.5 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+					/>
+					<button
+						type="button"
+						id="save-webhook-btn"
+						class="bg-primary text-on-primary px-5 py-2.5 rounded-lg font-label-caps text-[11px] uppercase tracking-wider hover:bg-primary-container transition-colors shrink-0 cursor-pointer"
+					>
+						{t('booking.webhook.save')}
+					</button>
+				</div>
+				<p class="text-xs text-on-surface-variant">{t('booking.webhook.hint')}</p>
+			</div>
+		</details>
+
+		<form
+			id="booking-form"
+			data-labels={JSON.stringify(i18nLabels)}
+			class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal"
+		>
+			<div class="lg:col-span-7 space-y-8 bg-surface-container-lowest border border-outline-variant/25 rounded-2xl p-6 md:p-8 shadow-[0_2px_24px_rgba(0,0,0,0.03)]">
+				<div>
+					<h3 class="font-headline-md text-[22px] text-on-surface mb-4">
+						{t('booking.step1')}
+					</h3>
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="package-grid">
+						{packages.map((pkg, idx) => (
+							<label
+								class:list={[
+									'package-option relative flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all',
+									idx === 0
+										? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+										: 'border-outline-variant/40 bg-surface hover:border-primary/60',
+								]}
+								data-package-id={pkg.id}
+							>
+								<input
+									type="radio"
+									name="paket"
+									value={pkg.id}
+									data-name={pkg.name}
+									data-price={pkg.price}
+									checked={idx === 0}
+									class="sr-only"
+								/>
+								<Icon name={pkg.icon} class="w-5 h-5 text-primary mt-0.5 shrink-0" />
+								<div class="min-w-0">
+									<div class="text-sm font-semibold text-on-surface leading-snug">{pkg.name}</div>
+									<div class="text-xs text-on-surface-variant mt-1">
+										<span class="font-semibold text-secondary">{formatIDR(pkg.price)}</span> {pkg.unit}
+									</div>
+								</div>
+							</label>
+						))}
+					</div>
+				</div>
+
+				<div class="pt-6 border-t border-outline-variant/20">
+					<h3 class="font-headline-md text-[22px] text-on-surface mb-4">
+						{t('booking.step2')}
+					</h3>
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div class="sm:col-span-2">
+							<label for="guest-name" class="block text-sm font-semibold text-on-surface mb-1.5">
+								{t('booking.label.name')}
+							</label>
+							<input
+								id="guest-name"
+								name="nama"
+								type="text"
+								required
+								placeholder={t('booking.placeholder.name')}
+								class="w-full bg-surface border border-outline-variant/50 rounded-lg px-4 py-3 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+							/>
+						</div>
+						<div>
+							<label for="guest-email" class="block text-sm font-semibold text-on-surface mb-1.5">
+								{t('booking.label.email')}
+							</label>
+							<input
+								id="guest-email"
+								name="email"
+								type="email"
+								required
+								placeholder={t('booking.placeholder.email')}
+								class="w-full bg-surface border border-outline-variant/50 rounded-lg px-4 py-3 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+							/>
+							<p class="text-xs text-on-surface-variant mt-1">{t('booking.email.hint')}</p>
+						</div>
+						<div>
+							<label for="guest-phone" class="block text-sm font-semibold text-on-surface mb-1.5">
+								{t('booking.label.phone')}
+							</label>
+							<input
+								id="guest-phone"
+								name="no_hp"
+								type="tel"
+								required
+								placeholder={t('booking.placeholder.phone')}
+								class="w-full bg-surface border border-outline-variant/50 rounded-lg px-4 py-3 text-sm text-on-surface focus:outline-none focus:border-primary transition-colors"
+							/>
+						</div>
+					</div>
+				</div>
+
+				<div class="pt-6 border-t border-outline-variant/20">
+					<h3 class="font-headline-md text-[22px] text-on-surface mb-4">
+						{t('booking.step3')}
+					</h3>
+					<div>
+						<label for="payment-amount" class="block text-sm font-semibold text-on-surface mb-1.5">
+							{t('booking.label.amount')}
+						</label>
+						<input
+							id="payment-amount"
+							name="uang_masuk"
+							type="number"
+							min="0"
+							step="1000"
+							required
+							value={packages[0].price}
+							placeholder={t('booking.placeholder.amount')}
+							class="w-full bg-surface border border-outline-variant/50 rounded-lg px-4 py-3 text-base font-semibold text-on-surface focus:outline-none focus:border-primary transition-colors"
+						/>
+						<div class="flex flex-wrap gap-2 mt-3">
+							<button
+								type="button"
+								data-preset="exact"
+								class="preset-btn px-3.5 py-1.5 rounded-full border border-primary/40 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+							>
+								{t('booking.preset.exact')}
+							</button>
+							<button
+								type="button"
+								data-preset="over"
+								class="preset-btn px-3.5 py-1.5 rounded-full border border-outline-variant/60 text-xs font-semibold text-on-surface-variant hover:border-primary hover:text-primary transition-colors cursor-pointer"
+							>
+								{t('booking.preset.over')}
+							</button>
+							<button
+								type="button"
+								data-preset="short"
+								class="preset-btn px-3.5 py-1.5 rounded-full border border-error/40 text-xs font-semibold text-error hover:bg-error-container/50 transition-colors cursor-pointer"
+							>
+								{t('booking.preset.short')}
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<aside class="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
+				<div class="bg-surface-container-low border border-outline-variant/25 rounded-2xl p-6 md:p-8 space-y-5">
+					<h3 class="font-headline-md text-[22px] text-on-surface">
+						{t('booking.summary.package')}
+					</h3>
+
+					<div class="space-y-3 text-sm">
+						<div class="flex justify-between gap-4">
+							<span class="text-on-surface-variant">{t('booking.summary.package')}</span>
+							<span id="summary-package" class="font-semibold text-on-surface text-right">{packages[0].name}</span>
+						</div>
+						<div class="flex justify-between gap-4">
+							<span class="text-on-surface-variant">{t('booking.summary.price')}</span>
+							<span id="summary-price" class="font-semibold text-on-surface">{formatIDR(packages[0].price)}</span>
+						</div>
+						<div class="flex justify-between gap-4">
+							<span class="text-on-surface-variant">{t('booking.summary.paid')}</span>
+							<span id="summary-paid" class="font-semibold text-on-surface">{formatIDR(packages[0].price)}</span>
+						</div>
+						<div class="pt-3 border-t border-outline-variant/30 flex justify-between gap-4 text-base">
+							<span id="summary-diff-label" class="font-semibold text-on-surface">{t('booking.summary.change')}</span>
+							<span id="summary-diff-value" class="font-bold text-primary">Rp0</span>
+						</div>
+					</div>
+
+					<button
+						type="submit"
+						id="submit-booking-btn"
+						class="w-full bg-primary text-on-primary py-3.5 px-6 rounded-lg font-label-caps text-label-caps uppercase tracking-widest hover:bg-primary-container transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+					>
+						<Icon name="material-symbols:verified-outline" class="w-5 h-5" />
+						<span id="submit-booking-text">{t('booking.submit')}</span>
+					</button>
+				</div>
+
+				<div id="booking-result" class="hidden rounded-2xl border p-6 space-y-4"></div>
+			</aside>
+		</form>
+	</div>
+</section>
+
+<script>
+	const WEBHOOK_STORAGE_KEY = 'nusa_tenang_n8n_webhook_url';
+	// Optional: paste your production n8n Webhook URL here so every visitor uses it directly.
+	const DEFAULT_WEBHOOK_URL = '';
+
+	const form = document.getElementById('booking-form') as HTMLFormElement | null;
+	if (form) {
+		const labels = JSON.parse(form.dataset.labels || '{}') as Record<string, string>;
+		const webhookInput = document.getElementById('n8n-webhook-url') as HTMLInputElement;
+		const saveWebhookBtn = document.getElementById('save-webhook-btn') as HTMLButtonElement;
+		const webhookStatusDot = document.getElementById('webhook-status-dot') as HTMLElement;
+		const paymentInput = document.getElementById('payment-amount') as HTMLInputElement;
+		const summaryPackage = document.getElementById('summary-package') as HTMLElement;
+		const summaryPrice = document.getElementById('summary-price') as HTMLElement;
+		const summaryPaid = document.getElementById('summary-paid') as HTMLElement;
+		const summaryDiffLabel = document.getElementById('summary-diff-label') as HTMLElement;
+		const summaryDiffValue = document.getElementById('summary-diff-value') as HTMLElement;
+		const submitBtn = document.getElementById('submit-booking-btn') as HTMLButtonElement;
+		const submitText = document.getElementById('submit-booking-text') as HTMLElement;
+		const resultBox = document.getElementById('booking-result') as HTMLElement;
+
+		const formatIDR = (n: number) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
+		const getJakartaTime = () =>
+			new Date().toLocaleString('id-ID', {
+				timeZone: 'Asia/Jakarta',
+				day: '2-digit',
+				month: '2-digit',
+				year: 'numeric',
+				hour: '2-digit',
+				minute: '2-digit',
+				second: '2-digit',
+			});
+
+		const getSelectedPackage = () => {
+			const checked = form.querySelector<HTMLInputElement>('input[name="paket"]:checked');
+			return {
+				id: checked?.value || '',
+				name: checked?.dataset.name || '',
+				price: Number(checked?.dataset.price || 0),
+			};
+		};
+
+		const updateWebhookBadge = (url: string) => {
+			webhookStatusDot.textContent = url ? '● Connected' : '○ Not set';
+			webhookStatusDot.className = url
+				? 'text-[11px] normal-case tracking-normal text-primary font-semibold'
+				: 'text-[11px] normal-case tracking-normal text-tertiary';
+		};
+
+		const savedUrl = localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_WEBHOOK_URL;
+		webhookInput.value = savedUrl;
+		updateWebhookBadge(savedUrl);
+
+		saveWebhookBtn.addEventListener('click', () => {
+			const url = webhookInput.value.trim();
+			localStorage.setItem(WEBHOOK_STORAGE_KEY, url);
+			updateWebhookBadge(url);
+			webhookStatusDot.textContent = url ? labels.webhookSaved : '○ Not set';
+		});
+
+		const updateSummary = () => {
+			const pkg = getSelectedPackage();
+			const paid = Math.max(0, Number(paymentInput.value || 0));
+			const diff = paid - pkg.price;
+
+			summaryPackage.textContent = pkg.name;
+			summaryPrice.textContent = formatIDR(pkg.price);
+			summaryPaid.textContent = formatIDR(paid);
+
+			if (diff >= 0) {
+				summaryDiffLabel.textContent = labels.change;
+				summaryDiffValue.textContent = formatIDR(diff);
+				summaryDiffValue.className = 'font-bold text-primary';
+			} else {
+				summaryDiffLabel.textContent = labels.short;
+				summaryDiffValue.textContent = formatIDR(Math.abs(diff));
+				summaryDiffValue.className = 'font-bold text-error';
+			}
+		};
+
+		const highlightPackageCards = () => {
+			const activeId = getSelectedPackage().id;
+			form.querySelectorAll<HTMLElement>('.package-option').forEach((card) => {
+				const isActive = card.dataset.packageId === activeId;
+				card.className = isActive
+					? 'package-option relative flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all border-primary bg-primary/5 ring-1 ring-primary/30'
+					: 'package-option relative flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-all border-outline-variant/40 bg-surface hover:border-primary/60';
+			});
+		};
+
+		const selectPackageById = (id: string) => {
+			const input = form.querySelector<HTMLInputElement>(`input[name="paket"][value="${id}"]`);
+			if (!input) return;
+			input.checked = true;
+			paymentInput.value = input.dataset.price || '0';
+			highlightPackageCards();
+			updateSummary();
+		};
+
+		form.querySelectorAll<HTMLInputElement>('input[name="paket"]').forEach((radio) => {
+			radio.addEventListener('change', () => {
+				paymentInput.value = radio.dataset.price || '0';
+				highlightPackageCards();
+				updateSummary();
+			});
+		});
+
+		document.querySelectorAll<HTMLElement>('[data-select-package]').forEach((trigger) => {
+			trigger.addEventListener('click', () => {
+				const id = trigger.dataset.selectPackage;
+				if (id) selectPackageById(id);
+			});
+		});
+
+		form.querySelectorAll<HTMLButtonElement>('.preset-btn').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const pkg = getSelectedPackage();
+				if (btn.dataset.preset === 'exact') paymentInput.value = String(pkg.price);
+				if (btn.dataset.preset === 'over') paymentInput.value = String(pkg.price + 50000);
+				if (btn.dataset.preset === 'short') paymentInput.value = String(Math.max(0, pkg.price - 200000));
+				updateSummary();
+			});
+		});
+
+		paymentInput.addEventListener('input', updateSummary);
+
+		const escapeHtml = (value: unknown) =>
+			String(value ?? '-')
+				.replaceAll('&', '&amp;')
+				.replaceAll('<', '&lt;')
+				.replaceAll('>', '&gt;')
+				.replaceAll('"', '&quot;')
+				.replaceAll("'", '&#39;');
+
+		const renderReceiptRows = (data: Record<string, unknown>) => `
+			<dl class="space-y-2 text-sm pt-3 border-t border-outline-variant/30">
+				<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptPackage)}</dt><dd class="font-semibold text-right">${escapeHtml(data.paket)}</dd></div>
+				<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptTime)}</dt><dd class="font-semibold text-right">${escapeHtml(data.waktu)}</dd></div>
+				<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptEmail)}</dt><dd class="font-semibold text-right break-all">${escapeHtml(data.email)}</dd></div>
+				<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptPhone)}</dt><dd class="font-semibold text-right">${escapeHtml(data.no_hp)}</dd></div>
+				<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptPaid)}</dt><dd class="font-semibold text-right">${formatIDR(Number(data.uang_masuk || 0))}</dd></div>
+				<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptChange)}</dt><dd class="font-semibold text-right">${formatIDR(Number(data.kembalian || 0))}</dd></div>
+				${data.status_pembayaran ? `<div class="flex justify-between gap-4"><dt class="opacity-75">${escapeHtml(labels.receiptStatus)}</dt><dd class="font-semibold text-right">${escapeHtml(data.status_pembayaran)}</dd></div>` : ''}
+			</dl>
+		`;
+
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const pkg = getSelectedPackage();
+			const nama = (form.querySelector<HTMLInputElement>('input[name="nama"]')?.value || '').trim();
+			const email = (form.querySelector<HTMLInputElement>('input[name="email"]')?.value || '').trim();
+			const no_hp = (form.querySelector<HTMLInputElement>('input[name="no_hp"]')?.value || '').trim();
+			const uang_masuk = Number(paymentInput.value || 0);
+			const kembalian = Math.max(0, uang_masuk - pkg.price);
+			const waktu = getJakartaTime();
+
+			const payload = {
+				nama,
+				email,
+				no_hp,
+				paket: pkg.name,
+				harga: pkg.price,
+				uang_masuk,
+				kembalian,
+				waktu,
+			};
+
+			const webhookUrl = (webhookInput.value.trim() || localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_WEBHOOK_URL).trim();
+
+			if (!webhookUrl) {
+				resultBox.className = 'rounded-2xl border border-secondary/40 bg-secondary-container/25 text-on-surface p-6 space-y-3';
+				resultBox.innerHTML = `
+					<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.pendingTitle)}</h4>
+					<p class="text-sm text-on-surface-variant">${escapeHtml(labels.pendingBody)}</p>
+					<pre class="text-xs bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 overflow-x-auto">${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
+				`;
+				return;
+			}
+
+			submitBtn.disabled = true;
+			submitText.textContent = labels.submitting;
+			resultBox.classList.add('hidden');
+
+			try {
+				const res = await fetch(webhookUrl, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(payload),
+				});
+
+				const rawText = await res.text();
+				let responseData: Record<string, unknown> = {};
+				try {
+					responseData = rawText ? JSON.parse(rawText) : {};
+				} catch {
+					responseData = { pesan: rawText };
+				}
+
+				const isInsufficient =
+					responseData.cukup === false ||
+					responseData.status === 'insufficient' ||
+					String(responseData.status_pembayaran || '').toLowerCase().includes('kurang') ||
+					String(responseData.pesan || '').toLowerCase().includes('tidak mencukupi') ||
+					!res.ok;
+
+				if (isInsufficient) {
+					const message =
+						String(responseData.pesan || responseData.message || `Uang tidak mencukupi. Harga ${pkg.name} ${formatIDR(pkg.price)}, uang masuk ${formatIDR(uang_masuk)}.`);
+					resultBox.className = 'rounded-2xl border border-error/40 bg-error-container/60 text-on-error-container p-6 space-y-3';
+					resultBox.innerHTML = `
+						<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.errorTitle)}</h4>
+						<p class="text-sm">${escapeHtml(message)}</p>
+					`;
+				} else {
+					const merged: Record<string, unknown> = {
+						...payload,
+						...responseData,
+						status_pembayaran: responseData.status_pembayaran || 'Lunas (Terverifikasi AI Agent)',
+					};
+					const message = String(responseData.pesan || responseData.message || '');
+					resultBox.className = 'rounded-2xl border border-primary/40 bg-primary-fixed/40 text-on-primary-fixed p-6 space-y-3';
+					resultBox.innerHTML = `
+						<h4 class="font-headline-md text-[20px]">${escapeHtml(labels.successTitle)}</h4>
+						${message ? `<p class="text-sm">${escapeHtml(message)}</p>` : ''}
+						${renderReceiptRows(merged)}
+					`;
+				}
+			} catch (err) {
+				resultBox.className = 'rounded-2xl border border-error/40 bg-error-container/60 text-on-error-container p-6 space-y-2';
+				resultBox.innerHTML = `
+					<h4 class="font-headline-md text-[20px]">Webhook Error</h4>
+					<p class="text-sm">${escapeHtml(err instanceof Error ? err.message : 'Gagal menghubungi Webhook n8n.')}</p>
+				`;
+			} finally {
+				submitBtn.disabled = false;
+				submitText.textContent = labels.submit;
+			}
+		});
+
+		updateSummary();
+	}
+</script>
