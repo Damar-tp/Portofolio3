@@ -258,6 +258,8 @@ const i18nLabels = {
 </section>
 
 <script>
+	const N8N_WEBHOOK_URL = 'https://belajar007.app.n8n.cloud/webhook/reservasi-nusa-tenang';
+
 	const form = document.getElementById('booking-form') as HTMLFormElement | null;
 	if (form) {
 		const labels = JSON.parse(form.dataset.labels || '{}') as Record<string, string>;
@@ -404,7 +406,7 @@ const i18nLabels = {
 			resultBox.classList.add('hidden');
 
 			try {
-				const res = await fetch('/api/reservasi', {
+				const res = await fetch(N8N_WEBHOOK_URL, {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify(payload),
